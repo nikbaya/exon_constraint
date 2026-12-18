@@ -1,25 +1,28 @@
 // App: routing (#/GENE?e=7&v=c.375+1G>A), state, page rendering.
 import { loadMeta, loadIndex, findGene, loadGene } from "./model.js";
 import { initSearch, parseQuery, hrefFor, resolveVariant } from "./search.js";
-import { renderTrack } from "./track.js";
+import { renderTrack, cmpRowH } from "./track.js";
 import { renderCard } from "./card.js";
 import { renderTable } from "./table.js";
 import { renderOverview } from "./overview.js";
-import { $, esc, f2, toast, CV_GROUPS, cvSymbol, colors, hideTip } from "./util.js";
+import { $, esc, f2, toast, CV_GROUPS, cvSymbol, colors, hideTip, tissueGroups } from "./util.js";
 
 const app = $("#app");
 const saved = (() => { try { return JSON.parse(localStorage.getItem("ec-state") || "{}"); } catch (e) { return {}; } })();
 const S = {
   meta: null, tissue: saved.tissue ?? -1, colorBy: saved.colorBy || "mis", scale: saved.scale || "coding",
-  lanes: { mis: true, stop: true, syn: !!saved.lanes?.syn, iso: true, pext: true, tissues: !!saved.lanes?.tissues, clinvar: true },
+  lanes: { mis: true, stop: true, syn: !!saved.lanes?.syn, iso: true, pext: true, clinvar: true },
   cvShow: { mis: true, lof: true, splice: true, inframe: true, other: true },
   sel: null, view: null, sort: null, open: saved.open || {},
+  cmp: Array.isArray(saved.cmp) ? saved.cmp.filter(Number.isInteger) : [],   // tissues compared on the map (GTEx order)
 };
-const persist = () => { try { localStorage.setItem("ec-state", JSON.stringify({ tissue: S.tissue, colorBy: S.colorBy, scale: S.scale, lanes: S.lanes, open: S.open })); } catch (e) {} };
+const persist = () => { try { localStorage.setItem("ec-state", JSON.stringify({ tissue: S.tissue, colorBy: S.colorBy, scale: S.scale, lanes: S.lanes, open: S.open, cmp: S.cmp })); } catch (e) {} };
 let cur = null;   // { g, track, variant }
 
 async function init() {
   S.meta = await loadMeta();
+  S.cmp = S.cmp.filter((t) => t < S.meta.tissues.length);
+  if (!S.cmp.length && saved.lanes?.tissues) S.cmp = S.meta.tissues.map((_, i) => i);   // old "All tissues" heatmap
   await loadIndex();
   const sel = $("#tissue");
   sel.innerHTML = `<option value="-1">Mean over tissues</option>` + S.meta.tissue_labels.map((t, i) => `<option value="${i}">${esc(t)}</option>`).join("");
@@ -34,6 +37,8 @@ async function init() {
     if (ev.key === "ArrowLeft" || ev.key === "k") selectExon(Math.max(0, (S.sel ?? 1) - 1));
     if (ev.key === "Escape" && S.view) { S.view = null; cur.track.redraw(); }
   });
+  // dropdowns (<details class="dd">) close on an outside click
+  document.addEventListener("pointerdown", (ev) => document.querySelectorAll("details.dd[open]").forEach((d) => { if (!d.contains(ev.target)) d.open = false; }));
   window.addEventListener("hashchange", route);
   window.addEventListener("pagehide", persist);
   route();
@@ -61,6 +66,8 @@ async function route() {
     S.view = null; S.sort = null;
   }
   const g = cur.g;
+  // compared tissues: a shared link (t=Brain_Cortex.WholeBlood, or t=all) wins over this browser's saved choice
+  if (params.has("t")) { S.cmp = parseCmp(params.get("t")); persist(); } else syncCmpURL();
   // variant
   const v = params.get("v");
   cur.variant = v ? { raw: v, ...resolveVariant(g, v) } : null;
@@ -74,6 +81,29 @@ async function route() {
   S.sel = sel;
   if (!sameGene) renderGenePage(); else renderGenePanels(false);
   $("#q").value = "";
+}
+
+// t= URL parameter <-> S.cmp ("." separates GTEx keys; it is not escaped by URLSearchParams, unlike ",")
+function parseCmp(t) {
+  if (t === "all") return S.meta.tissues.map((_, i) => i);
+  return [...new Set(t.split(".").map((k) => S.meta.tissues.indexOf(k)).filter((i) => i >= 0))].sort((a, b) => a - b);
+}
+function syncCmpURL() {
+  const { path, params } = parseHash();
+  if (!path || path === "about") return;
+  const t = S.cmp.length === S.meta.tissues.length ? "all" : S.cmp.map((i) => S.meta.tissues[i]).join(".");
+  if ((params.get("t") || "") === t) return;
+  if (t) params.set("t", t); else params.delete("t");
+  history.replaceState(null, "", `#/${encodeURIComponent(path)}${`${params}` ? `?${params}` : ""}`);
+}
+function setCmp(list) {
+  S.cmp = [...new Set(list)].sort((a, b) => a - b);
+  persist(); syncCmpURL();
+  if (!cur) return;
+  cur.track.redraw(); cur.picker?.draw(); renderLegend();
+  const card = $("#card"), top = card.scrollTop;   // keep the card where it was (the click may come from it)
+  renderCard(card, cur.g, S, { onSelect: selectExon, onCmp: setCmp });
+  card.scrollTop = top;
 }
 
 function defaultExon(g) {
@@ -124,7 +154,8 @@ function renderGenePage() {
             <span class="seg" data-seg="colorBy" title="Exon colour">${[["mis", "Missense O/E"], ["stop", "Stop O/E"], ["pext", "pext"]].map(([k, l]) => `<button data-v="${k}" aria-pressed="${S.colorBy === k}">${l}</button>`).join("")}</span>
             <span class="seg" data-seg="scale">${[["coding", "To scale"], ["exon", "Equal exons"]].map(([k, l]) => `<button data-v="${k}" aria-pressed="${S.scale === k}">${l}</button>`).join("")}</span>
             <span class="spacer"></span>
-            ${[["syn", "Synonymous"], ["tissues", "All tissues"]].map(([k, l]) => `<label class="toggle"><input type="checkbox" data-lane="${k}" ${S.lanes[k] ? "checked" : ""}>${l}</label>`).join("")}
+            ${g.exons[0].pt ? `<details class="dd" id="cmpPick"><summary class="btn" title="Show pext for chosen tissues as rows under the exon map"></summary><div class="dd-menu"></div></details>` : ""}
+            ${[["syn", "Synonymous"]].map(([k, l]) => `<label class="toggle"><input type="checkbox" data-lane="${k}" ${S.lanes[k] ? "checked" : ""}>${l}</label>`).join("")}
             <button class="btn" data-act="reset" style="padding:2px 8px" hidden>Reset zoom</button>
           </div>
           <div id="track"></div>
@@ -140,13 +171,68 @@ function renderGenePage() {
     seg.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b)); cur.track.redraw(); renderLegend();
   })));
   tp.querySelectorAll("[data-lane]").forEach((cb) => cb.addEventListener("change", () => { S.lanes[cb.dataset.lane] = cb.checked; persist(); cur.track.redraw(); renderLegend(); }));
+  cur.picker = initCmpPicker(tp.querySelector("#cmpPick"));
   const resetBtn = tp.querySelector("[data-act=reset]");
   const syncReset = () => { resetBtn.hidden = !S.view; };
   resetBtn.addEventListener("click", () => { S.view = null; cur.track.redraw(); syncReset(); });
   if (cur.track) cur.track.destroy();
-  cur.track = renderTrack($("#track"), g, S, { onSelect: selectExon, onState: syncReset });
+  cur.track = renderTrack($("#track"), g, S, { onSelect: selectExon, onState: syncReset, onCmp: setCmp });
   renderLegend();
   renderGenePanels(false, true);
+}
+
+// "Compare tissues" dropdown: search, presets, organ groups (tri-state) and single tissues. Each ticked tissue gets
+// a pext row on the map.
+function initCmpPicker(dd) {
+  if (!dd) return null;
+  const TG = tissueGroups(S.meta), sum = dd.querySelector("summary"), menu = dd.querySelector(".dd-menu");
+  menu.innerHTML = `<div class="dd-h"><input type="search" class="dd-q" placeholder="Filter tissues" aria-label="Filter tissues" spellcheck="false"><button class="linkish" data-act="clear">Clear</button></div>
+    <div class="dd-presets">${TG.presets.map((p, k) => `<button class="pchip" data-p="${k}" title="${esc(p.title)}">${esc(p.name)}</button>`).join("")}</div>
+    <div class="dd-list"></div><div class="dd-f muted"></div>`;
+  const q = menu.querySelector(".dd-q"), list = menu.querySelector(".dd-list"), foot = menu.querySelector(".dd-f");
+  const has = (i) => S.cmp.includes(i), all = (m) => m.length && m.every(has);
+  const toggle = (m) => setCmp(all(m) ? S.cmp.filter((i) => !m.includes(i)) : [...S.cmp, ...m]);
+  let shown = [];
+  const box = (on, part) => `<input type="checkbox" ${on ? "checked" : ""} ${part ? 'data-part="1"' : ""} tabindex="-1">`;
+  function draw() {
+    sum.innerHTML = `Compare tissues${S.cmp.length ? ` <b>${S.cmp.length}</b>` : ""} <span class="faint">▾</span>`;
+    menu.querySelector("[data-act=clear]").disabled = !S.cmp.length;
+    menu.querySelectorAll(".pchip").forEach((b) => b.setAttribute("aria-pressed", all(TG.presets[+b.dataset.p].members)));
+    const f = q.value.trim().toLowerCase(), hit = (i) => !f || S.meta.tissue_labels[i].toLowerCase().includes(f) || S.meta.tissues[i].toLowerCase().includes(f);
+    shown = []; let html = "";
+    for (const gr of TG.groups) {
+      const gHit = f && gr.name && gr.name.toLowerCase().includes(f), m = gr.members.filter((i) => gHit || hit(i));
+      if (!m.length) continue;
+      shown.push(...m);
+      if (gr.name) {
+        const n = gr.members.filter(has).length;
+        html += `<label class="grp" data-g="${gr.key}">${box(n === gr.members.length, n > 0 && n < gr.members.length)}<b>${esc(gr.name)}</b><span class="faint">${n ? `${n}/` : ""}${gr.members.length}</span></label>`;
+      }
+      for (const i of m) html += `<label class="${gr.name ? "sub" : ""}" data-t="${i}">${box(has(i))}${esc(gr.name ? TG.short(i)[1] || S.meta.tissue_labels[i] : S.meta.tissue_labels[i])}</label>`;
+    }
+    list.innerHTML = html || `<div class="muted" style="padding:6px 10px">No tissue matches “${esc(q.value)}”</div>`;
+    list.querySelectorAll("[data-part]").forEach((c) => (c.indeterminate = true));
+    foot.innerHTML = f && shown.length ? `<button class="linkish" data-act="shown">${all(shown) ? "Remove" : "Add"} the ${shown.length} shown</button> <span class="faint">(Enter)</span>` : "Rows get thinner as you add tissues. Click a row label on the map to remove it.";
+  }
+  // labels wrap checkboxes: handle the click on the label and stop the native toggle, so state lives in S.cmp only
+  list.addEventListener("click", (ev) => {
+    const el = ev.target.closest("label"); if (!el) return;
+    ev.preventDefault();
+    if (el.dataset.g) toggle(TG.groups.find((gr) => gr.key === el.dataset.g).members);
+    else { const i = +el.dataset.t; setCmp(has(i) ? S.cmp.filter((x) => x !== i) : [...S.cmp, i]); }
+  });
+  menu.addEventListener("click", (ev) => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.dataset.p) toggle(TG.presets[+b.dataset.p].members);
+    if (b.dataset.act === "clear") setCmp([]);
+    if (b.dataset.act === "shown") toggle(shown);
+  });
+  q.addEventListener("input", draw);
+  q.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && q.value.trim() && shown.length) { ev.preventDefault(); toggle(shown); } });
+  dd.addEventListener("toggle", () => { if (dd.open) { q.value = ""; draw(); q.focus(); } });
+  dd.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { dd.open = false; sum.focus(); } });
+  draw();
+  return { draw };
 }
 
 function renderGenePanels(full, skipTrack) {
@@ -154,7 +240,7 @@ function renderGenePanels(full, skipTrack) {
   if (full) { renderGenePage(); return; }
   if (!skipTrack) cur.track.redraw();
   renderBanner();
-  renderCard($("#card"), g, S, { onSelect: selectExon });
+  renderCard($("#card"), g, S, { onSelect: selectExon, onCmp: setCmp });
   renderTable($("#table"), g, S, { onSelect: selectExon });
 }
 
@@ -163,6 +249,8 @@ function renderLegend() {
   const shapes = CV_GROUPS.filter(([k]) => k !== "other").map(([k, l]) => `<span class="item"><svg width="11" height="11" viewBox="-6 -6 12 12"><path d="${cvSymbol(k, 50)}" fill="${C.muted}"/></svg>${l}</span>`).join("");
   $("#legend").innerHTML = `
     ${S.colorBy === "pext" ? `<span class="item">pext 0 <span class="pext-grad"></span> 1</span>` : `<span class="item">O/E 0 <span class="oe-grad"></span> 1.5</span>`}
+    ${S.cmp.length && S.colorBy !== "pext" ? `<span class="item">pext 0 <span class="pext-grad"></span> 1</span>` : ""}
+    ${S.cmp.length && cmpRowH(S.cmp.length) >= 14 ? `<span class="item"><svg width="14" height="8"><line x1="0" x2="14" y1="4" y2="4" stroke="${C.line2}" stroke-dasharray="2,3"/></svg>pext 0.1</span>` : ""}
     <span class="item"><span class="swatch" style="background:repeating-linear-gradient(45deg,${C.bg2},${C.bg2} 2px,${C.line2} 2px,${C.line2} 4px)"></span>low power</span>
     <span class="item"><span class="swatch" style="background:repeating-linear-gradient(-45deg,transparent,transparent 2px,${C.line2} 2px,${C.line2} 4px)"></span>NMD escape</span>
     <span class="item"><svg width="10" height="8"><path d="M5,8l4,-7h-8z" fill="${C.accent}"/></svg>exon not in MANE</span>

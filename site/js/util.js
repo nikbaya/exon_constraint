@@ -91,3 +91,38 @@ export function cvSymbol(group, size) {
     default: return `M${r},0A${r},${r} 0 1,1 ${-r},0A${r},${r} 0 1,1 ${r},0`;
   }
 }
+
+// --- GTEx tissues: organ groups, presets, short labels -------------------------------------------------------
+// Groups come from the tissue key prefix ("Brain_Cortex" -> Brain) when two or more tissues share it.
+const GROUP_NAME = { Cells: "Cell lines" };
+let TG = null;
+export function tissueGroups(meta) {
+  if (TG && TG.meta === meta) return TG;
+  const by = new Map();
+  meta.tissues.forEach((k, i) => { const p = k.split("_")[0]; if (!by.has(p)) by.set(p, []); by.get(p).push(i); });
+  const groups = [], groupOf = [];
+  for (const [p, members] of by) {
+    const multi = members.length > 1;
+    const name = multi ? GROUP_NAME[p] || meta.tissue_labels[members[0]].split(" - ")[0] : null;
+    if (multi) groups.push({ key: p, name, members });
+    for (const i of members) groupOf[i] = multi ? p : null;
+    if (!multi) groups.push({ key: null, name: null, members });
+  }
+  // short label for tissue i: [group or name, member] (parentheticals dropped)
+  const short = (i) => {
+    const l = meta.tissue_labels[i].replace(/\s*\(.*?\)/g, "");
+    if (groupOf[i] === "Cells") return ["Cells", /fibroblast/i.test(l) ? "Fibroblasts" : /lymphocyte/i.test(l) ? "Lymphocytes (EBV)" : l];
+    const [a, b] = l.includes(" - ") ? l.split(" - ") : [l, ""];
+    return [a, b ? b[0].toUpperCase() + b.slice(1) : ""];
+  };
+  const idx = (keys) => keys.map((k) => meta.tissues.indexOf(k)).filter((i) => i >= 0);
+  const presets = [
+    { name: "Clinically accessible", title: "Tissues commonly sampled for diagnostic RNA-seq: whole blood, cultured fibroblasts, EBV-transformed lymphocytes, skeletal muscle",
+      members: idx(["WholeBlood", "Cells_Culturedfibroblasts", "Cells_EBV_transformedlymphocytes", "Muscle_Skeletal"]) },
+    { name: "Brain & nerve", title: "All brain regions, spinal cord, tibial nerve, pituitary", members: meta.tissues.map((k, i) => (/^(Brain_|Nerve_|Pituitary)/.test(k) ? i : -1)).filter((i) => i >= 0) },
+    { name: "Heart & muscle", title: "Heart (atrial appendage, left ventricle), skeletal muscle", members: idx(["Heart_AtrialAppendage", "Heart_LeftVentricle", "Muscle_Skeletal"]) },
+    { name: "All", title: "All GTEx tissues", members: meta.tissues.map((_, i) => i) },
+  ];
+  TG = { meta, groups, groupOf, short, presets };
+  return TG;
+}

@@ -60,16 +60,19 @@ export function renderTable(root, g, S, { onSelect }) {
   S.scrollTable = false;
 }
 
+// top-bar tissue, then the tissues compared on the map
+const tsvTissues = (S) => [...new Set([...(S.tissue >= 0 ? [S.tissue] : []), ...S.cmp])];
+
 function tsv(g, S) {
   const hdr = ["gene", "transcript", "refseq", "exon_number", "coding_exon", "c_start", "c_end", "res_first", "res_last", "length_nt", "position", "skip_frame", "skip_hgvs_p", "skip_nmd",
     "obs_mis", "exp_mis", "oe_mis", "oe_mis_lower90", "oe_mis_upper90", "obs_stop", "exp_stop", "oe_stop", "oe_stop_lower90", "oe_stop_upper90", "obs_syn", "exp_syn", "oe_syn",
-    "pext_mean", ...(S.tissue >= 0 ? [`pext_${S.meta.tissues[S.tissue]}`] : []), "n_pc_isoforms", "n_isoforms_skipping", "clinvar_plp", "low_power", "syn_outlier", "chrom", "cds_start", "cds_end", "strand"];
+    "pext_mean", ...tsvTissues(S).map((t) => `pext_${S.meta.tissues[t]}`), "n_pc_isoforms", "n_isoforms_skipping", "clinvar_plp", "low_power", "syn_outlier", "chrom", "cds_start", "cds_end", "strand"];
   const lines = [hdr.join("\t")];
   for (const e of g.exons) {
     const s = e.skip || {};
     lines.push([g.gene, g.tx_version, g.refseq || "", e.num, e.rank + 1, e.cs, e.ce, e.rs, e.re, e.len, e.pos, s.frame || "", s.hgvs_p || "", s.nmd == null ? "" : s.nmd,
       e.mis?.o, e.mis?.e, e.mis?.oe, e.mis?.lo, e.mis?.up, e.stop?.o, e.stop?.e, e.stop?.oe, e.stop?.lo, e.stop?.up, e.syn?.o, e.syn?.e, e.syn?.oe,
-      e.pext, ...(S.tissue >= 0 ? [tp(e, S)] : []), e.ntx, e.skipN, e.cv.filter((r) => r.sig === "P").length + e.cvSplice.filter((r) => r.sig === "P").length, e.low, e.synout, g.chrom, Math.min(e.gs, e.ge), Math.max(e.gs, e.ge), g.strand]
+      e.pext, ...tsvTissues(S).map((t) => (e.pt?.[t] == null ? null : e.pt[t] / 100)), e.ntx, e.skipN, e.cv.filter((r) => r.sig === "P").length + e.cvSplice.filter((r) => r.sig === "P").length, e.low, e.synout, g.chrom, Math.min(e.gs, e.ge), Math.max(e.gs, e.ge), g.strand]
       .map((v) => (v == null ? "" : v)).join("\t"));
   }
   return lines.join("\n") + "\n";

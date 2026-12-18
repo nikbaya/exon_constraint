@@ -2,7 +2,7 @@
 import { colors, oeColor, pextColor, f2, f0, pct, ci, ciText, esc, plural, percentile, copy, showTip, hideTip, tipRow, CV_CAT, CV_GROUPS, cvSymbol } from "./util.js";
 import { oeCI } from "./stats.js";
 
-export function renderCard(root, g, S, { onSelect }) {
+export function renderCard(root, g, S, { onSelect, onCmp }) {
   const e = g.exons[S.sel];
   if (!e) { root.innerHTML = `<div class="panel empty">Click an exon in the track or table.</div>`; return; }
   const C = colors();
@@ -71,14 +71,15 @@ export function renderCard(root, g, S, { onSelect }) {
   if (e.pt) {
     const T = S.meta.tissues.map((t, i) => ({ i, label: S.meta.tissue_labels[i], v: e.pt[i] == null ? null : e.pt[i] / 100 })).filter((x) => x.v != null).sort((a, b) => b.v - a.v);
     const lowest = T.slice(-3).reverse(), n = T.length;
-    const bars = T.map((t) => `<div style="display:grid;grid-template-columns:150px 1fr 32px;gap:6px;align-items:center;font-size:11px;${t.i === S.tissue ? "font-weight:700" : ""}">
+    // rows toggle the tissue on the exon map; tissues already there get an accent marker
+    const bars = T.map((t) => `<div class="trow${S.cmp.includes(t.i) ? " on" : ""}" data-t="${t.i}" title="${S.cmp.includes(t.i) ? "Remove from" : "Add to"} the exon map" style="${t.i === S.tissue ? "font-weight:700" : ""}">
         <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(t.label)}">${esc(t.label)}</span>
         <span style="height:7px;border-radius:2px;background:var(--bg3);position:relative"><span style="position:absolute;inset:0 ${100 - 100 * t.v}% 0 0;border-radius:2px;background:${pextColor(t.v)}"></span></span>
         <span class="num" style="text-align:right">${t.v.toFixed(2)}</span></div>`).join("");
     tissueHTML = `<div class="card-sec"><h3>Expression of this exon (pext)</h3>
       <div class="kv"><span class="k">${esc(tn)}</span><span><b>${f2(pT)}</b></span><span class="k">Mean</span><span>${f2(e.pext)}</span>
       <span class="k">Lowest</span><span>${lowest.map((t) => `${esc(t.label)} ${t.v.toFixed(2)}`).join(" · ")}</span></div>
-      <details data-key="tissues" style="margin-top:6px"><summary class="muted" style="cursor:pointer">All ${n} tissues</summary><div style="display:grid;gap:2px;margin-top:6px">${bars}</div></details>
+      <details data-key="tissues" style="margin-top:6px"><summary class="muted" style="cursor:pointer">All ${n} tissues <span class="faint">· click to compare on the map</span></summary><div class="tbars">${bars}</div></details>
       <div class="note" style="margin-top:5px">pext = share of the gene's expression from transcripts containing this exon (GTEx v10). &lt; 0.1 suggests the exon is rarely used in that tissue. It can underestimate exons of very long transcripts whose 3′ end is shared with short isoforms (e.g. DMD).</div></div>`;
   }
 
@@ -128,6 +129,9 @@ export function renderCard(root, g, S, { onSelect }) {
     d.open = !!S.open[d.dataset.key];
     d.addEventListener("toggle", () => { S.open[d.dataset.key] = d.open; });
   });
+  root.querySelectorAll(".trow[data-t]").forEach((r) => r.addEventListener("click", () => {
+    const i = +r.dataset.t; onCmp?.(S.cmp.includes(i) ? S.cmp.filter((x) => x !== i) : [...S.cmp, i]);
+  }));
   root.querySelectorAll("[data-nav]").forEach((b) => b.addEventListener("click", () => onSelect(e.i + +b.dataset.nav)));
   root.querySelector("[data-act=copy]").addEventListener("click", () => copy(summaryText(g, e, S, pT, tn, misPct, plpAll), "Summary copied"));
   root.querySelectorAll("[data-tip]").forEach((el) => { el.addEventListener("mousemove", (ev) => showTip(ev, el.dataset.tip)); el.addEventListener("mouseleave", hideTip); });

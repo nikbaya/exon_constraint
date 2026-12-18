@@ -1,11 +1,14 @@
 // Gene track: exons along the coding sequence, with lanes for missense / stop-gained / synonymous O/E, isoform
 // usage, pext and ClinVar. Drag on the track to zoom, double-click to reset; click an exon to open its card.
 import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
-import { colors, oeColor, oeTextColor, pextColor, showTip, hideTip, tipRow, f2, f0, esc, CV_CAT, cvSymbol, ci } from "./util.js";
+import { colors, oeColor, oeTextColor, pextColor, showTip, hideTip, tipRow, f2, f0, esc, CV_CAT, cvSymbol, ci, tissueGroups } from "./util.js";
 
 const ML = 112, MR = 12;
+// height of one compared-tissue row for n rows (main.js uses it for the legend)
+export const cmpRowH = (n) => Math.max(7, Math.min(24, Math.floor(240 / n)));
 
-export function renderTrack(root, g, S, { onSelect, onState }) {
+export function renderTrack(root, g, S, { onSelect, onState, onCmp }) {
+  const TG = tissueGroups(S.meta);
   root.innerHTML = "";
   const C = colors();
   const wrap = document.createElement("div"); wrap.className = "track-wrap"; root.appendChild(wrap);
@@ -35,10 +38,18 @@ export function renderTrack(root, g, S, { onSelect, onState }) {
     if (S.lanes.stop) L.push({ id: "stop", h: 54, label: "Stop-gained O/E", key: "stop", color: C.stop, gene: g.gene_oe.lof?.[0], geneLabel: "gene pLoF" });
     if (S.lanes.syn) L.push({ id: "syn", h: 44, label: "Synonymous O/E", key: "syn", color: C.syn, gene: 1 });
     if (S.lanes.iso) L.push({ id: "iso", h: 16, label: "In isoforms" });
-    if (S.lanes.pext) L.push({ id: "pext", h: 16, label: "pext" });
-    if (S.lanes.pext && S.lanes.tissues && g.exons[0].pt) L.push({ id: "tissues", h: S.meta.tissues.length * 5 + 2, label: "pext, all tissues" });
+    if (S.lanes.pext) L.push({ id: "pext", h: S.cmp.length ? 22 : 16, label: "pext", sub: S.cmp.length ? (S.tissue >= 0 ? clip(S.meta.tissue_labels[S.tissue].replace(/\s*\(.*?\)/g, ""), 20) : "mean over tissues") : null });
+    // tissues picked for comparison: one bar row each, in GTEx order so organ groups stay together; rows get
+    // thinner as more are added (24 px for a few, down to 7 px for all 50), with a wider gap between organ groups
+    if (S.lanes.pext && g.exons[0].pt && S.cmp.length) {
+      const T = [...S.cmp].sort((a, b) => a - b), h = cmpRowH(T.length);
+      T.forEach((t, k) => {
+        const nx = T[k + 1], same = nx != null && TG.groupOf[t] && TG.groupOf[t] === TG.groupOf[nx];
+        L.push({ id: `cmp${t}`, h, cmp: t, gap: nx == null ? 6 : same ? (h >= 12 ? 2 : 1) : (h >= 12 ? 5 : 3) });
+      });
+    }
     if (S.lanes.clinvar) L.push({ id: "clinvar", h: 74, label: "ClinVar" });
-    let y = 0; for (const l of L) { l.y = y; y += l.h + (l.id === "axis" ? 2 : 6); }
+    let y = 0; for (const l of L) { l.y = y; y += l.h + (l.gap ?? (l.id === "axis" ? 2 : 6)); }
     return { L, H: y + 4 };
   }
 
@@ -88,10 +99,26 @@ export function renderTrack(root, g, S, { onSelect, onState }) {
     const hoverRect = colG.append("rect").attr("class", "hover-col").attr("y", top).attr("height", bottom - top).attr("width", 0);
 
     // lane labels
-    for (const l of L) if (l.label) {
+    for (const l of L) if (l.cmp != null) {
+      // two lines when rows are tall; one line ("Brain · Cortex"), with the font shrinking to the row, otherwise
+      const [a, b] = TG.short(l.cmp), fs = Math.max(8, Math.min(10.5, l.h + 1.5));
+      const t = svg.append("text").attr("class", "lane-label cmp-label" + (l.cmp === S.tissue ? " strong" : "")).attr("x", 8).style("font-size", `${fs}px`)
+        .on("mousemove", (ev) => showTip(ev, `<div class="t-h">${esc(S.meta.tissue_labels[l.cmp])}</div><span class="muted">Click to remove from the map</span>`))
+        .on("mouseleave", hideTip).on("click", () => { hideTip(); onCmp(S.cmp.filter((x) => x !== l.cmp)); });
+      if (l.h >= 20 && b) { t.attr("y", l.y + 10); t.append("tspan").text(clip(a, 19)); t.append("tspan").attr("x", 8).attr("dy", 11).text(clip(b, 19)); }
+      else {
+        // one line: the first row of an organ group reads "Brain · Amygdala", the rest just "Cortex", indented
+        // under a thin bracket
+        const prev = L[L.indexOf(l) - 1], cont = b && prev?.cmp != null && TG.groupOf[prev.cmp] === TG.groupOf[l.cmp];
+        const x = cont ? 16 : 8, txt = cont ? b : b ? `${a} · ${b}` : a;
+        t.attr("x", x).attr("y", l.y + l.h / 2 + fs * 0.36).text(clip(txt, Math.floor((ML - 6 - x) / (fs * 0.53))));
+        if (cont) svg.append("line").attr("x1", 10.5).attr("x2", 10.5).attr("y1", prev.y + prev.h - 1).attr("y2", l.y + l.h / 2).attr("stroke", C.line2);
+      }
+    } else if (l.label) {
       const two = l.label.endsWith(" O/E");
       const t = svg.append("text").attr("class", "lane-label" + (l.strong ? " strong" : "")).attr("x", 8).attr("y", l.y + (two ? 12 : Math.min(l.h, 30) / 2 + 4));
-      if (two) { t.append("tspan").text(l.label.replace(" O/E", "")); t.append("tspan").attr("x", 8).attr("dy", 12).attr("class", "faint").text("O/E (90% CI)"); }
+      if (l.sub) { t.attr("y", l.y + 9); t.append("tspan").text(l.label); t.append("tspan").attr("x", 8).attr("dy", 11).attr("class", "faint").text(l.sub); }
+      else if (two) { t.append("tspan").text(l.label.replace(" O/E", "")); t.append("tspan").attr("x", 8).attr("dy", 12).attr("class", "faint").text("O/E (90% CI)"); }
       else t.text(l.label);
     }
 
@@ -179,15 +206,19 @@ export function renderTrack(root, g, S, { onSelect, onState }) {
         b.append("rect").attr("x", x0).attr("y", l.y + 2).attr("width", w).attr("height", l.h - 4).attr("rx", 2).attr("fill", pextColor(tissueP(e)));
       }
     }
-    if (lane.tissues) {
-      const l = lane.tissues, b = body.append("g"), T = S.meta.tissues.length;
+    for (const l of L) if (l.cmp != null) {
+      // rows of 12 px or more: bar height = pext (colour too); thinner rows: full-height cells, colour only
+      const bars = l.h >= 12, y = d3.scaleLinear().domain([0, 1]).range([l.y + l.h, l.y + 1]).clamp(true);
+      bgG.append("rect").attr("x", ML).attr("y", l.y).attr("width", W - ML - MR).attr("height", l.h).attr("fill", C.bg2).attr("opacity", 0.6).attr("rx", Math.min(3, l.h / 3));
+      if (l.h >= 14) bgG.append("line").attr("x1", ML).attr("x2", W - MR).attr("y1", y(0.1)).attr("y2", y(0.1)).attr("stroke", C.line2).attr("stroke-dasharray", "2,3");
+      const b = body.append("g");
       for (const e of vis) {
-        const x0 = X(e.cs - 0.5), w = Math.max(1, X(e.ce + 0.5) - x0 - 0.5);
-        for (let t = 0; t < T; t++) b.append("rect").attr("x", x0).attr("y", l.y + 1 + t * 5).attr("width", w).attr("height", 4.6).attr("fill", pextColor(e.pt[t] == null ? null : e.pt[t] / 100));
+        const v = e.pt?.[l.cmp]; if (v == null) continue;
+        const x0 = X(e.cs - 0.5) + 0.5, w = Math.max(1, X(e.ce + 0.5) - x0 - 1);
+        if (bars) b.append("rect").attr("x", x0).attr("y", y(v / 100)).attr("width", w).attr("height", Math.max(1, y(0) - y(v / 100))).attr("fill", pextColor(Math.max(0.25, v / 100)));
+        else b.append("rect").attr("x", x0).attr("y", l.y).attr("width", w).attr("height", l.h).attr("fill", pextColor(v / 100));
       }
-      if (S.tissue >= 0) svg.append("rect").attr("x", ML - 3).attr("y", l.y + 0.5 + S.tissue * 5).attr("width", W - ML - MR + 6).attr("height", 5.6).attr("fill", "none").attr("stroke", C.fg).attr("stroke-width", 1);
     }
-
     // ---- ClinVar ----
     let cvNodes = [];
     if (lane.clinvar) {
@@ -233,7 +264,7 @@ export function renderTrack(root, g, S, { onSelect, onState }) {
         if (i < 0) { hoverRect.attr("width", 0); hideTip(); return; }
         const e = g.exons[i];
         hoverRect.attr("x", X(e.cs - 0.5)).attr("width", Math.max(2, X(e.ce + 0.5) - X(e.cs - 0.5)));
-        let tlane = null; for (const l of L) if (py >= l.y && py <= l.y + l.h) tlane = l.id;
+        let tlane = null; for (const l of L) if (py >= l.y && py <= l.y + l.h) tlane = l;
         showTip(ev, exonTip(e, tlane, py));
       })
       .on("pointerleave", () => { hoverRect.attr("width", 0); hideTip(); })
@@ -255,6 +286,7 @@ export function renderTrack(root, g, S, { onSelect, onState }) {
   }
 
   function tissueP(e) { return S.tissue >= 0 && e.pt ? (e.pt[S.tissue] == null ? null : e.pt[S.tissue] / 100) : e.pext; }
+  function clip(x, n) { return x.length > n ? x.slice(0, n - 1) + "…" : x; }
   function locateAlt(gpos) {
     // c. coordinate of the junction nearest an alternative exon (it sits in a MANE intron)
     let best = null;
@@ -265,12 +297,16 @@ export function renderTrack(root, g, S, { onSelect, onState }) {
     }
     return best;
   }
-  function exonTip(e, laneId) {
-    const tn = S.tissue >= 0 ? S.meta.tissue_labels[S.tissue] : "mean";
+  function exonTip(e, l, py) {
+    const laneId = l?.id, tn = S.tissue >= 0 ? S.meta.tissue_labels[S.tissue] : "mean";
     let s = `<div class="t-h">Exon ${e.num} <span class="muted">· coding ${e.rank + 1}/${g.n} · c.${e.cs}–${e.ce} · ${e.len} nt</span></div>`;
     s += tipRow("Missense O/E", ci(e.mis)) + tipRow("Stop-gained O/E", ci(e.stop));
     if (laneId === "syn") s += tipRow("Synonymous O/E", ci(e.syn));
     s += tipRow(`pext (${esc(tn)})`, f2(tissueP(e)));
+    const pt = (t) => (e.pt?.[t] == null ? null : e.pt[t] / 100);
+    // compared tissues: all of them when there are a few, otherwise just the row under the cursor
+    const T = S.cmp.length <= 6 ? [...S.cmp].sort((a, b) => a - b) : l?.cmp != null ? [l.cmp] : [];
+    for (const t of T) if (t !== S.tissue) s += tipRow(`pext (${esc(S.meta.tissue_labels[t])})`, l?.cmp === t ? `<b>${f2(pt(t))}</b>` : f2(pt(t)));
     s += tipRow("Frame if skipped", e.pos === "internal" ? (e.len % 3 ? "frameshift" : "in-frame") : e.pos === "first" ? "first coding exon" : e.pos === "last" ? "last coding exon" : "single exon");
     s += tipRow("Isoforms skipping", `${e.skipN} of ${e.ntx}`);
     const plp = e.cv.filter((r) => r.sig === "P").length + e.cvSplice.filter((r) => r.sig === "P").length;
