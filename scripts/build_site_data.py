@@ -4,6 +4,7 @@ Writes:
   site/data/meta.json          versions, tissue list, column notes
   site/data/genes.json         search index: one row per gene
   site/data/g/<ENSG>.json      one file per gene: transcript structure, exons (columnar), ClinVar, alt exons
+  site/data/exon_constraint.canonical.gnomad_v4.1.tsv.gz   copy of the full exon table (site download link)
 
 Run from the repo root:  PYTHONPATH=. python scripts/build_site_data.py [--genes TP53,SCN2A]
 Needs outputs/exon_constraint.canonical.gnomad_v4.1.parquet, outputs/exon_catalog.gencode_v39.parquet and (for
@@ -11,6 +12,7 @@ per-tissue pext) outputs/cache/exon_pext_tissues.parquet (see exon_constraint.si
 Nothing here reads SpliceAI2 scores (their terms forbid redistribution).
 """
 import argparse
+import shutil
 import gzip
 import json
 import math
@@ -31,6 +33,7 @@ SITE_DATA = REPO / 'site' / 'data'
 HGNC = DATA_DIR / 'annotations' / 'hgnc_complete_set_2026-03-06.tsv.gz'
 PEXT_TISSUES = OUT_DIR / 'cache' / 'exon_pext_tissues.parquet'
 VISUALISER_INDEX = REPO.parent / 'interface_constraint_visualiser' / 'data' / 'index.json'
+FULL_TABLE = 'exon_constraint.canonical.gnomad_v4.1.tsv.gz'
 CV_KEEP_BLB = {'mis', 'inframe', 'splice', 'splreg', 'non', 'fs', 'start'}
 
 
@@ -140,6 +143,13 @@ def write_overview(ex, rel):
         json.dump(clean(dict(cols=['gene', 'misoeuf', 'loeuf', 'best_exon', 'best_oe', 'best_up', 'n_constrained', 'q', 'w', 'first_exon'],
                              rows=rows)), fh, separators=(',', ':'), allow_nan=False)
     print(f'Wrote overview for {len(rows):,} genes')
+
+
+def copy_full_table(n_exons):
+    """Copy the released exon table next to the site data so the site can link to it (no SpliceAI2 columns)."""
+    dst = SITE_DATA / FULL_TABLE
+    shutil.copyfile(OUT_DIR / FULL_TABLE, dst)
+    return dict(file=f'data/{FULL_TABLE}', mb=round(dst.stat().st_size / 1e6), n_exons=n_exons)
 
 
 def main():
@@ -307,7 +317,7 @@ def main():
         built=time.strftime('%Y-%m-%d'), gnomad='v4.1 (coverage-corrected constraint)', gencode='v39',
         clinvar=Path(CLINVAR).name.replace('variant_summary_', '').replace('.txt.gz', ''),
         pext='gnomAD v4.1 pext, GTEx v10', tissues=tissues, tissue_labels=[tissue_label(t) for t in tissues],
-        n_genes=len(index), pct=pct)
+        n_genes=len(index), pct=pct, download=copy_full_table(len(ex)))
     (SITE_DATA / 'meta.json').write_text(json.dumps(meta, indent=1))
     if not args.genes:
         write_overview(ex, rel)

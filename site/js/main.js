@@ -236,10 +236,15 @@ function landing() {
       <div class="examples">${ex.map(([t, h]) => `<a href="${h}">${esc(t)}</a>`).join("")}</div>
     </div>
     <div id="overview"><div class="skeleton" style="height:420px"></div></div>
-    <p class="footer-note">gnomAD v4.1 constraint · GENCODE v39 (MANE Select) · ClinVar ${esc(S.meta.clinvar)} · ${esc(S.meta.pext)} · built ${esc(S.meta.built)} · <a href="#/about">How to read this</a></p>
+    <p class="footer-note">gnomAD v4.1 constraint · GENCODE v39 (MANE Select) · ClinVar ${esc(S.meta.clinvar)} · ${esc(S.meta.pext)} · built ${esc(S.meta.built)} · <a href="#/about">How to read this</a>${S.meta.download ? ` · ${fullTableLink()}` : ""}</p>
   </div>`;
   $("#q").focus();
   renderOverview($("#overview")).catch((e) => { $("#overview").innerHTML = `<div class="note">Overview unavailable: ${esc(e.message)}</div>`; });
+}
+
+function fullTableLink(label = "Download all exons") {
+  const d = S.meta.download;
+  return `<a href="${d.file}" download>${label}</a> (TSV, ${d.mb} MB)`;
 }
 
 function about() {
@@ -266,6 +271,16 @@ function about() {
     <li>Synonymous O/E runs up to ~1.1 in the least constrained genes; this comes from the gnomAD model.</li>
     <li>Exon O/E describes tolerance of variation in a region; it is not evidence about any single variant on its own.</li>
   </ul>
+${S.meta.download ? `<h2>Download</h2>
+  <p>${fullTableLink("The full exon table")}: one row per coding exon of the MANE Select transcript (${S.meta.download.n_exons.toLocaleString()} exons, ${S.meta.n_genes.toLocaleString()} genes), tab-separated, gzipped. Main columns:</p>
+  <ul>
+    <li>Identity: <code>gene</code>, <code>gene_id</code>, <code>transcript</code>, <code>exon_id</code>, <code>exon_number</code> (GENCODE, counts UTR-only exons), <code>coding_exon_rank</code> (0-based), <code>position</code> (first / internal / last / only), <code>frame_class</code> (in-frame = skipping keeps the frame).</li>
+    <li>Coordinates (GRCh38, 1-based): <code>chrom</code>, <code>strand</code>, <code>exon_start/end</code>, <code>cds_start/end</code>, <code>c_start/end</code>, <code>res_first/res_last</code> (protein positions).</li>
+    <li>Isoforms: <code>n_pc_tx_gene</code> (protein-coding transcripts), <code>n_pc_tx_skipping</code>, <code>constitutive</code> (no isoform skips the exon).</li>
+    <li>Per class <code>g</code> in <code>mis</code>, <code>syn</code>, <code>stop_gained</code>, <code>start_lost</code>, <code>syn_splice_region</code>: <code>obs_g</code>, <code>exp_g</code>, <code>oe_g</code>, <code>oe_ci_lower_g</code> / <code>oe_ci_upper_g</code> (90% interval, gnomAD's method, as LOEUF / misOEUF), <code>oe_ci_lower_gamma_g</code> / <code>oe_ci_upper_gamma_g</code> (untruncated), <code>z_raw_g</code>.</li>
+    <li>Flags: <code>low_power</code> (expected missense &lt; 10), <code>syn_outlier</code> (<code>low</code> / <code>high</code>; exclude or treat with caution), <code>frac_residues_present</code>.</li>
+  </ul>
+  <p>The table has no pext, ClinVar or skipping consequence; the per-gene “Download TSV” button includes those for one gene.</p>` : ""}
   <h2>Data</h2>
   <p>gnomAD v4.1 per-residue constraint (coverage-corrected), summed per exon; GENCODE v39 (MANE Select = gnomAD canonical); ClinVar ${esc(S.meta.clinvar)} (P/LP and B/LB; review stars shown); ${esc(S.meta.pext)}. Codons split by an intron are assigned to the exon holding their middle base. Built ${esc(S.meta.built)}.</p>
   </div>`;

@@ -1,5 +1,5 @@
 {
- "built": "2026-12-17",
+ "built": "2026-12-18",
  "gnomad": "v4.1 (coverage-corrected constraint)",
  "gencode": "v39",
  "clinvar": "2026-11",
@@ -431,5 +431,10 @@
     2.4332
    ]
   }
+ },
+ "download": {
+  "file": "data/exon_constraint.canonical.gnomad_v4.1.tsv.gz",
+  "mb": 28,
+  "n_exons": 186099
  }
 }

@@ -80,6 +80,7 @@ HGVS c. / p. or GRCh38 variant; see exon O/E along the protein with ClinVar, pex
 usage; the exon card gives the exon-skipping consequence (re-translated CDS, NMD prediction) and the ClinGen PVS1
 splicing-branch context. Data: `python scripts/build_site_data.py` (writes `site/data/`, ~18k per-gene JSON files;
 per-tissue pext needs `outputs/cache/exon_pext_tissues.parquet` from `exon_constraint.site.exon_pext_by_tissue`).
+The build also copies the full exon table into `site/data/` for the site's download link.
 Run locally with `python -m http.server -d site 8765`; `.github/workflows/pages.yml` deploys `site/` to GitHub Pages.
 
 ## Running
