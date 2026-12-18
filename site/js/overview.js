@@ -130,12 +130,13 @@ function drawScatter(el, ov) {
     svg.append("line").attr("x1", x(0.2)).attr("y1", y(0.2)).attr("x2", x(YMAX)).attr("y2", y(YMAX)).attr("stroke", C.line2).attr("stroke-dasharray", "4,4");
     svg.append("text").attr("class", "ax-label").attr("x", (M.l + W - M.r) / 2).attr("y", H - 6).attr("text-anchor", "middle").text("Gene missense O/E (upper 90% CI)  →  more tolerant");
     svg.append("text").attr("class", "ax-label").attr("transform", `translate(12,${(M.t + H - M.b) / 2}) rotate(-90)`).attr("text-anchor", "middle").text("Most constrained exon, missense O/E (upper CI)");
-    const lt = svg.append("text").attr("class", "ax-label region-link").attr("x", x(XMAX) - 6).attr("y", y(0.6) + 14).attr("text-anchor", "end").attr("fill", C["oe-0"]).style("cursor", "pointer");
+    const lt = svg.append("text").attr("class", "ax-label region-link").attr("x", x(XMAX) - 6).attr("y", y(0.6) + 14).attr("text-anchor", "end").attr("fill", C["oe-0"]).style("cursor", "pointer")
+      .style("paint-order", "stroke").attr("stroke", "#fff").attr("stroke-width", 3).attr("stroke-linejoin", "round");
     lt.append("tspan").attr("font-weight", 650).text(`${region.length} genes: tolerant overall, a constrained exon`);
     lt.append("tspan").attr("x", x(XMAX) - 6).attr("dy", 13).attr("text-decoration", "underline").text("show in panel ›");
     lt.on("click", () => onRegion && onRegion(region.map((r) => r.gene)));
-    // labels for highlighted genes (avoid clutter: max 25)
-    const lab = pts.filter((r) => hl.has(r.gene)).slice(0, 25);
+    // labels for highlighted genes, only for small panels (a larger set would be an arbitrary, overlapping subset)
+    const lab = hl.size <= 25 ? pts.filter((r) => hl.has(r.gene)) : [];
     svg.selectAll("text.hl").data(lab).join("text").attr("class", "hl").attr("x", (r) => x(r.misoeuf) + 6).attr("y", (r) => y(r.bestUp) + 3.5).attr("font-size", 10.5).attr("font-weight", 600).attr("fill", C.fg2).style("paint-order", "stroke").attr("stroke", "#fff").attr("stroke-width", 3).text((r) => r.gene);
     const hov = svg.append("circle").attr("r", 5).attr("fill", "none").attr("stroke", C.fg).attr("stroke-width", 1.5).style("display", "none");
     svg.append("rect").attr("x", M.l).attr("y", M.t).attr("width", W - M.l - M.r).attr("height", H - M.t - M.b).attr("fill", "transparent").style("cursor", "crosshair")
@@ -148,6 +149,7 @@ function drawScatter(el, ov) {
       })
       .on("mouseleave", () => { hov.style("display", "none"); hideTip(); })
       .on("click", (ev) => { const [mx, my] = d3.pointer(ev), r = qt.find(mx, my, 10); if (r) location.hash = `#/${encodeURIComponent(r.gene)}?e=${r.best}`; });
+    lt.raise(); // above the hover/click overlay, otherwise the overlay swallows the link's clicks
   }
   draw();
   const ro = new ResizeObserver(() => { if (Math.abs(el.clientWidth - W) > 2) draw(); }); ro.observe(el);
