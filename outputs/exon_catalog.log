@@ -1,0 +1,22 @@
+GTF: /Users/nbaya/Documents/complex_constraint/data/annotations/gencode.v39.annotation.gtf.gz
+CDS segments: 839,388 in 107,424 transcripts, 20,423 genes
+Transcripts by transcript_type:
+transcript_type
+protein_coding             87084
+nonsense_mediated_decay    19756
+IG_V_gene                    145
+TR_V_gene                    106
+non_stop_decay                95
+TR_J_gene                     79
+polymorphic_pseudogene        71
+IG_D_gene                     37
+IG_C_gene                     23
+IG_J_gene                     18
+TR_C_gene                      6
+TR_D_gene                      4
+
+protein_coding transcripts: 87,084; distinct coding exons (gene x CDS coords): 256,192
+  constitutive (no pc isoform skips it): 219,423 (85.6%); identical in all pc tx: 25.4%; alt splice site: 32.6%; in canonical transcript: 195,122 (76.2%); in MANE Select: 186,629
+  skipped by >= 1 pc isoform: 36,769; segments in genes with 1 pc transcript: 24,951
+Ensembl_canonical transcripts with CDS: 20,423 (protein_coding: 19,680)
+Wrote /Users/nbaya/Documents/exon_constraint/outputs/exon_catalog.gencode_v39.tsv.gz

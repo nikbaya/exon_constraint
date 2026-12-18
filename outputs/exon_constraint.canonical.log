@@ -1,0 +1,20 @@
+Residue table: /Users/nbaya/Documents/complex_constraint/data/constraint/gnomad.v4.1.per_residue.constraint.parquet
+Transcripts in residue table: 18,407; with >1 UniProt ID: 0
+Residues: 10,645,178; with != 1 reference amino acid: 0
+Residue-table transcripts: 18,407; usable: 18,407
+Dropped, by reason:
+Series([], )
+Usable transcripts that are Ensembl_canonical in v39: 1.0000; MANE Select: 1.0000
+Usable transcripts with residues missing from the table: 570 (100,398 residues of 10,745,576)
+Exons: 186,099 in 18,407 transcripts; 35 hold no codon (CDS segment of 1-2 nt); 2,029 with residues missing from the table, 1,449 with none present
+Synonymous-outlier exons (data-quality flag): low 1,089, high 196
+
+Exons with expected missense >= 10: 180,637 / 186,099
+Exons by position:
+position
+internal    151176
+first        16516
+last         16516
+only          1891
+Median exon O/E: mis 0.887, syn 0.998, stop_gained 0.593 (exons with exp >= 10)
+Wrote /Users/nbaya/Documents/exon_constraint/outputs/exon_constraint.canonical.gnomad_v4.1.tsv.gz

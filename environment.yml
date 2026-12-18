@@ -1,0 +1,12 @@
+name: exon_constraint
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pandas>=2,<3
+  - numpy
+  - scipy
+  - polars>=1.0
+  - pyarrow
+  - matplotlib
+  - pytest

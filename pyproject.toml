@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "exon_constraint"
+version = "0.1.0"
+description = "Exon-level constraint (observed/expected variant counts) from gnomAD v4.1 with GENCODE v39"
+requires-python = ">=3.10"
+dependencies = ["pandas>=2,<3", "numpy", "scipy", "polars>=1.0", "pyarrow", "matplotlib"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+hail = ["hail", "gnomad"]
+
+[tool.setuptools]
+packages = ["exon_constraint"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

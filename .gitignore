@@ -1,0 +1,16 @@
+# internal notes (not for version control)
+notes/
+data/downloads/
+# regenerable caches and large tables
+outputs/cache/
+outputs/*.parquet
+outputs/*.tsv.gz
+outputs/**/*.tsv.gz
+outputs/*.test.*
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+outputs/**/*.parquet
+# hail local logs
+hail-*.log
