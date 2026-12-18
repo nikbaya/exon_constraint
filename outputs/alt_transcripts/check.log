@@ -1,0 +1,25 @@
+Public table: 100,967 Ensembl transcripts
+Canonical mis.observed_variants: coverage-corrected / public median 1.0217 (5-95%: 1.000-1.776); identical 0.344
+Canonical mis.expected_variants: coverage-corrected / public median 1.0373 (5-95%: 0.950-1.858); identical 0.000
+Canonical syn.observed_variants: coverage-corrected / public median 1.0170 (5-95%: 1.000-1.710); identical 0.395
+Canonical syn.expected_variants: coverage-corrected / public median 1.0338 (5-95%: 0.945-1.812); identical 0.000
+Version-matched genes (canonical mis + syn observed identical): 5,914 / 17,481
+Non-canonical protein_coding transcripts by category:
+category
+one_novel_exon    30326
+other             20596
+subset            14318
+... with public release values: 62,142
+
+"Subset" transcripts in version-matched genes (all segments canonical, same frame): predicted / release (obs: sum of canonical exons; exp: same, rescaled by the gene's canonical version ratio)
+  value    n  exact  median_ratio  within_1pct  within_5pct     p5    p95
+mis obs 4140 0.9210        1.0000       0.9891       0.9995 1.0000 1.0000
+mis exp 4140 0.0483        1.0000       0.9106       0.9831 0.9920 1.0093
+syn obs 4140 0.9739        1.0000       0.9821       0.9971 1.0000 1.0000
+syn exp 4140 0.0394        1.0000       0.8969       0.9804 0.9875 1.0089
+
+"One novel exon" transcripts (version-matched genes; values in the PUBLIC release's version, approximate): 8,058; novel exons estimated: 8,058; usable (exp > 0, obs >= 0): 6,051; distinct novel segments: 5,243
+  expected missense per coding nt: novel exons (>= 30 nt) median 0.434 (IQR 0.391-0.471) vs canonical exons 0.412
+  synonymous O/E of novel exons with exp_syn >= 10 (n = 4,283): median 0.974, pooled 1.006
+  missense O/E of novel exons with exp_mis >= 10 (n = 5,194): median 0.873 (canonical exons: 0.887)
+Wrote /Users/nbaya/Documents/exon_constraint/outputs/alt_transcripts

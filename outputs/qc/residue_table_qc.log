@@ -1,0 +1,79 @@
+== 1. Structure
+Rows: 76,308,325
+                         annotation     rows  rows_with_residue_index  observed     expected
+                   missense_variant 62388466                 62388466  11864159 1.323224e+07
+                 synonymous_variant  9957195                  9957195   5179049 5.101153e+06
+                        stop_gained  3311949                  3311949    408913 7.135540e+05
+              splice_region_variant   347798                   330405    915216 9.173748e+05
+                         start_lost   108948                   108948     33134 3.602486e+04
+                          stop_lost    18227                        0     14242 1.914344e+04
+              stop_retained_variant    18082                        0      6302 6.110724e+03
+                3_prime_UTR_variant    17980                        0   2713416 2.230997e+06
+                5_prime_UTR_variant    17610                        0   1302450 1.010902e+06
+                     intron_variant    17394                        0  29025677 2.462170e+07
+            splice_acceptor_variant    17344                        0    117323 1.825434e+05
+splice_polypyrimidine_tract_variant    17340                        0    857664 8.260905e+05
+        splice_donor_region_variant    16662                        0    237138 2.531349e+05
+               splice_donor_variant    16662                        0    129799 2.211210e+05
+      splice_donor_5th_base_variant    16661                        0     90726 1.107466e+05
+              upstream_gene_variant    11868                        0   4416250 3.601902e+06
+            downstream_gene_variant     8139                        0   5434244 4.818098e+06
+Null counts:
+                 nulls
+residue_index   211362
+residue_allele       0
+gene             15631
+gene_id              0
+transcript           0
+uniprot_id      211362
+annotation           0
+observed             0
+expected             0
+Genes: 18,463; transcripts: 18,463; genes with > 1 transcript: 0; transcripts with > 1 UniProt ID: 0
+Duplicated ['transcript', 'residue_index', 'residue_allele', 'annotation'] keys: 0
+ obs_negative  exp_nonpositive  exp_min
+            0                0 0.002149
+Residue-indexed splice_region_variant rows (= exon-edge synonymous):
+   len  synonymous
+330405      330405
+
+== 2. Reconciliation with the released transcript-level metrics
+Release transcripts: 18,411; in residue table: 18,411; residue-table transcripts not in release: 52
+Agreement within 0.1% per transcript, among transcripts where the release has a value:
+      group value  n_compared  n_release_missing  n_release_missing_table_obs0  frac_agree  n_disagree  median_ratio  p1_ratio  p99_ratio  total_table  total_release
+        syn   obs       18341                 70                            70           1           0             1         1          1    5.179e+06      5.179e+06
+        syn   exp       18341                 70                            70           1           0             1         1          1      5.1e+06        5.1e+06
+        mis   obs       18357                 54                            54           1           0             1         1          1    1.186e+07      1.186e+07
+        mis   exp       18357                 54                            54           1           0             1         1          1    1.323e+07      1.323e+07
+lof_classic   obs       18211                200                           200           1           0             1         1          1     6.56e+05       6.56e+05
+lof_classic   exp       18211                200                           200           1           0             1         1          1    1.115e+06      1.115e+06
+Transcripts agreeing on all six: 18,411 / 18,411 (100.00%)
+
+== 3. Residues missing from the table
+Transcripts with residues missing: 570 / 18,407; residues missing: 100,398 of 10,745,576 (0.93%)
+Distribution of residues missing per gapped transcript:
+count     570.000000
+mean      176.136842
+std       301.851752
+min         1.000000
+25%        22.250000
+50%        73.500000
+75%       205.250000
+max      3247.000000
+Release agreement (columns) by whether the transcript has missing residues (rows):
+agree_all            True
+n_residues_missing       
+False               17841
+True                  570
+
+== 4. CI code vs released oe_ci (gnomAD grid method on released obs / exp)
+  syn: n = 18,341; |lower diff| <= 0.001: 1.0000; |upper diff| <= 0.001: 1.0000; max diffs 0.001, 0.001
+  mis: n = 18,357; |lower diff| <= 0.001: 1.0000; |upper diff| <= 0.001: 1.0000; max diffs 0.001, 0.001
+  lof_classic: n = 18,211; |lower diff| <= 0.001: 1.0000; |upper diff| <= 0.001: 1.0000; max diffs 0.001, 0.001
+  lof_hc: n = 17,425; |lower diff| <= 0.001: 1.0000; |upper diff| <= 0.001: 1.0000; max diffs 0.001, 0.001
+
+Disagreeing transcripts (first 20 of 0):
+Empty DataFrame
+Columns: [gene, transcript, table_obs_syn, release_obs_syn, table_exp_syn, release_exp_syn, table_obs_mis, release_obs_mis, table_exp_mis, release_exp_mis, table_obs_lof_classic, release_obs_lof_classic, table_exp_lof_classic, release_exp_lof_classic]
+Index: []
+Wrote /Users/nbaya/Documents/exon_constraint/outputs/qc

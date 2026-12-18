@@ -1,0 +1,49 @@
+[PASS] A1 conservation: 18,407 transcripts x 10 sums; 0 transcripts differ
+[PASS] A2 translation: 10,645,178 residues in 18,407 transcripts; transcripts with any ref-AA mismatch: 0; non-AUG starts (table M, not counted): 28
+[PASS] A3 reachable alleles: 8,214,580 allele rows in 2,000 random transcripts; consistent with codon: 1.000000 (after 17 known exceptions: non-AUG start / selenocysteine codons); reachable (residue, alt AA) pairs present in table: 0.9917
+[PASS] A4 start_lost location: 18,179 exons with expected start_lost; outside first coding exon: 9, of which 9 are exon 2 of a transcript whose first CDS segment is 1 nt (start codon's middle base is in exon 2: expected)
+[PASS] A5 CI code: released misOEUF reproduced within 0.001 for 100.0000% of 18,357 transcripts
+[PASS] A6 cross-repo (complex_constraint): 59,299 shared exons (5,449 proteins) with a UniProt ID unique to one transcript: identical fraction mis 1.0000, mis_e 1.0000, syn 1.0000, syn_e 1.0000, lof 1.0000, lof_e 1.0000 (their mis = missense + start_lost). Exons of proteins whose UniProt ID is shared by several genes (identical paralogs, e.g. histones): 3939, of which 6 differ because complex_constraint pools the paralogs by UniProt ID
+[PASS] B7 expected tracks opportunity: Missense: r(exp, possible) = 0.988, r(exp, nonCpG + CpG fit) = 0.992, CpG / nonCpG exp per possible = 6.7x; Synonymous: r(exp, possible) = 0.981, r(exp, nonCpG + CpG fit) = 0.991, CpG / nonCpG exp per possible = 5.2x; Stop-gained: r(exp, possible) = 0.974, r(exp, nonCpG + CpG fit) = 0.979, CpG / nonCpG exp per possible = 7.1x; transcript possible missense (from sequence) / release mis.possible_variants: median 1.0042
+[PASS] B8 synonymous null: 83,420 exons with exp_syn >= 20: median O/E 1.003, pooled 1.020; 90% CI excludes 1 in 12.4% (Poisson expectation ~10%); SD of raw z 1.28 (1 if Poisson; > 1 = overdispersion between exons)
+[PASS] B9 split-codon sensitivity: proportional (1/3 per base) vs middle-base assignment, exons with exp_mis >= 10: median |change| 0.53%, 99th pct 3.91%, max 12.21%
+group     mis  stop_gained    syn
+decile                           
+1       0.737        0.158  0.999
+2       0.813        0.326  0.999
+3       0.859        0.451  1.008
+4       0.895        0.562  1.003
+5       0.926        0.661  1.002
+6       0.950        0.738  1.004
+7       0.978        0.814  1.020
+8       0.999        0.878  1.037
+9       1.035        0.947  1.064
+10      1.086        1.045  1.115
+[WARN] C10 gene constraint: Spearman(LOEUF decile, pooled exon O/E): Synonymous 0.92, Missense 1.00, Stop-gained 1.00; syn pooled O/E range 0.999-1.115; mis decile 1 vs 10: 0.737 vs 1.086
+     loeuf_group  escape    oe    lo    up    obs        exp
+LOEUF decile 1-3   False 0.296 0.295 0.298  69812 235462.610
+LOEUF decile 1-3    True 0.341 0.336 0.346  12609  36933.761
+             4-6   False 0.656 0.652 0.659 117321 178968.566
+             4-6    True 0.638 0.631 0.645  21847  34232.409
+            7-10   False 0.924 0.920 0.929 103246 111695.053
+            7-10    True 0.854 0.847 0.861  41443  48520.193
+[PASS] C11 NMD escape: 15,764 transcripts (last coding exon = last exon); constrained genes (LOEUF decile 1-3) stop-gained O/E: NMD-escape region 0.341 (0.336-0.346) vs NMD-triggering 0.296 (0.295-0.298); 1.15x: escape-region stops are only modestly less depleted (truncating most of a haploinsufficient protein is still damaging)
+[PASS] C12 pext: exons with pext: 99.1%; constrained genes, pooled O/E pext < 0.1 vs >= 0.9: Synonymous 0.975 vs 0.998, Missense 0.836 vs 0.788, Stop-gained 0.342 vs 0.292; n exons per bin: [3886, 21564, 27567, 22987]
+     frame                status       group    oe    lo    up     n
+frameshift          constitutive         mis 0.779 0.778 0.780 36133
+frameshift          constitutive stop_gained 0.286 0.283 0.288 36133
+frameshift          constitutive         syn 0.992 0.990 0.994 36133
+frameshift skipped by an isoform         mis 0.762 0.758 0.765  2541
+frameshift skipped by an isoform stop_gained 0.255 0.246 0.264  2541
+frameshift skipped by an isoform         syn 0.987 0.981 0.994  2541
+  in-frame          constitutive         mis 0.785 0.784 0.786 23055
+  in-frame          constitutive stop_gained 0.296 0.292 0.299 23055
+  in-frame          constitutive         syn 0.992 0.990 0.994 23055
+  in-frame skipped by an isoform         mis 0.818 0.815 0.821  4065
+  in-frame skipped by an isoform stop_gained 0.325 0.317 0.333  4065
+  in-frame skipped by an isoform         syn 0.979 0.974 0.985  4065
+[PASS] C13 alternative vs constitutive: internal exons of constrained genes, pooled missense O/E skipped vs constitutive (test: in-frame; frameshift descriptive): in-frame 0.818 vs 0.785, frameshift 0.762 vs 0.779; n skipped = 6,606, constitutive = 59,188
+[PASS] C14 ClinVar missense: 70,925 P/LP and 141,283 B/LB missense in 160,050 exons; P/LP per 1000 expected missense by exon O/E bin: < 0.4 36.3, 0.4-0.6 18.2, 0.6-0.8 7.8, 0.8-1.0 3.8, >= 1.0 3.7; B/LB: 7.1, 6.8, 8.6, 12.1, 15.0; within-gene P/LP rate, below- vs above-median exons: 1.68x (3,779 genes)
+[PASS] C15 RMC v2.1.1: 3,474 RMC transcripts with residue numbering verified (of 5,127 in file); 49,235 exons: Spearman(exon mis O/E, RMC region O/E) = 0.692; within-gene median r_s = 0.510 over 2,948 genes (v2 is a subset of v4 samples, so not independent)
+[PASS] D16 synonymous-outlier flag: flagged low (syn O/E CI upper < 0.6): 1,089 exons in 462 genes, median missense O/E 0.08 (co-depletion of all classes = missing calls, not selection); flagged high (syn CI lower > 1.5): 196 exons, median missense O/E 1.79. Top low-flag genes: HYDIN, TTN, CNTNAP3B, NOMO1, ANAPC1, CLEC18B, RASA4B, GOLGA6A
+Wrote /Users/nbaya/Documents/exon_constraint/outputs/sanity/report.md
