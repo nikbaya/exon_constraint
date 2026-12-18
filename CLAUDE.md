@@ -26,6 +26,8 @@ exon_constraint/   config (paths, consequence groups, flags), gtf, catalog (exon
                    Phase 2), cache (parquet cache under outputs/cache)
 scripts/           one script per step (see README.md "Running")
 hail/              Phase 2 Hail job + its synthetic end-to-end test
+site/              static website (vanilla JS + D3, no build); data from scripts/build_site_data.py; helpers in
+                   exon_constraint/site.py (exon-skipping consequence, NMD, pext per tissue, ClinVar classes)
 tests/             pytest on synthetic inputs
 ```
 
@@ -42,5 +44,7 @@ tests/             pytest on synthetic inputs
 - Join on `transcript`, never `uniprot_id` (identical paralogs, e.g. histones, share one UniProt ID).
 - The public all-transcript constraint table is a different (older) release than the residue table: never compare
   them without the version matching in `scripts/check_alt_transcripts.py`.
+- Website: never put SpliceAI2 scores in site/data (link to SpliceAI-lookup instead). Check the site in headless
+  Chrome (`--screenshot`) after UI changes; it can't render narrower than ~500 px.
 - Hail: interval-keyed `Table.index(..., all_matches=True)` threw a NullPointerException in local tests (hail
   0.2.139); the Phase 2 job joins on transcript instead.

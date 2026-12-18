@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Exon constraint · gnomAD v4.1</title>
+  <meta name="description" content="Exon-level missense and stop-gained constraint from gnomAD v4.1, with exon-skipping consequences, tissue expression (pext) and ClinVar, for rare disease variant interpretation.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='11' width='8' height='10' rx='2' fill='%23c0392b'/%3E%3Crect x='12' y='11' width='8' height='10' rx='2' fill='%23e8b4ad'/%3E%3Crect x='22' y='11' width='8' height='10' rx='2' fill='%233b6fb6'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#/" title="Home">
+      <svg width="26" height="14" viewBox="0 0 26 14" aria-hidden="true"><rect x="0" y="2" width="7" height="10" rx="2" class="b1"/><rect x="9.5" y="2" width="7" height="10" rx="2" class="b2"/><rect x="19" y="2" width="7" height="10" rx="2" class="b3"/></svg>
+      <span>Exon&nbsp;constraint</span>
+    </a>
+    <div class="search" role="search">
+      <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <input id="q" type="search" autocomplete="off" spellcheck="false"
+             placeholder="Gene, exon or variant"
+             aria-label="Search a gene, exon or variant">
+      <div id="suggest" class="suggest" role="listbox" hidden></div>
+    </div>
+    <label class="tissue-pick" title="Tissue used for pext (isoform expression) throughout">
+      <span>Tissue</span>
+      <select id="tissue"></select>
+    </label>
+    <nav class="topnav">
+      <a href="#/about">About</a>
+    </nav>
+  </header>
+
+  <main id="app"></main>
+
+  <div id="tip" class="tip" role="tooltip" hidden></div>
+  <div id="toast" class="toast" hidden></div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

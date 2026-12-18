@@ -73,6 +73,15 @@ end-to-end on synthetic data (`hail/test_variant_level_exon_constraint.py`).
 - Synonymous O/E is inflated (up to ~1.1) in the least constrained genes; this comes from the gnomAD model itself.
 - Exon O/E describes how much variation an exon tolerates in the population; it is not a variant classification.
 
+## Website
+
+`site/` is a static browser for curators (no build step; D3 from a CDN): search a gene, exon (`DMD exon 45`),
+HGVS c. / p. or GRCh38 variant; see exon O/E along the protein with ClinVar, pext per GTEx tissue and isoform
+usage; the exon card gives the exon-skipping consequence (re-translated CDS, NMD prediction) and the ClinGen PVS1
+splicing-branch context. Data: `python scripts/build_site_data.py` (writes `site/data/`, ~18k per-gene JSON files;
+per-tissue pext needs `outputs/cache/exon_pext_tissues.parquet` from `exon_constraint.site.exon_pext_by_tissue`).
+Run locally with `python -m http.server -d site 8765`; `.github/workflows/pages.yml` deploys `site/` to GitHub Pages.
+
 ## Running
 
 ```bash
